@@ -9,6 +9,10 @@ from mapping import Composer  # noqa: E402
 BUS_NAME = "org.freedesktop.IBus.AmharicX"
 SHORTCUT_MODS = (IBus.ModifierType.CONTROL_MASK | IBus.ModifierType.MOD1_MASK
                  | IBus.ModifierType.SUPER_MASK)
+MODS = SHORTCUT_MODS | IBus.ModifierType.SHIFT_MASK
+CTRL_KEYS = (IBus.KEY_Control_L, IBus.KEY_Control_R)
+# top-row and keypad digits -> "0".."9"
+DIGITS = {getattr(IBus, f"KEY_{p}{d}"): str(d) for p in ("", "KP_") for d in range(10)}
 
 
 class AmharicXEngine(IBus.Engine):
@@ -22,9 +26,15 @@ class AmharicXEngine(IBus.Engine):
         return self._composer
 
     def do_process_key_event(self, keyval, keycode, state):
-        if state & IBus.ModifierType.RELEASE_MASK:
-            return False
         c = self.composer
+        if state & IBus.ModifierType.RELEASE_MASK:
+            if keyval in CTRL_KEYS and c.num:  # one Ctrl hold = one numeral
+                self._finish()
+            return False
+        if state & MODS == IBus.ModifierType.CONTROL_MASK and keyval in DIGITS:
+            self._commit(c.feed_digit(DIGITS[keyval]))
+            self._show()
+            return True
         if state & SHORTCUT_MODS:  # Ctrl/Alt/Super shortcuts: finish the letter, let the app have the key
             self._finish()
             return False

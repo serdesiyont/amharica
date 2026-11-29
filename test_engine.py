@@ -63,6 +63,27 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.screen, "ሰ")
         self.assertEqual(self.passed, [IBus.KEY_c])
 
+    def test_ctrl_digits_type_one_numeral_per_ctrl_hold(self):
+        ctrl = IBus.ModifierType.CONTROL_MASK
+        self.type("se")
+        for kv in (IBus.KEY_2, IBus.KEY_0, IBus.KEY_2, IBus.KEY_6):
+            self.press(kv, ctrl)
+        self.assertEqual(self.screen, "ሰ")
+        self.assertEqual(self.preedit, "፳፻፳፮")
+        self.press(IBus.KEY_Control_L, ctrl | IBus.ModifierType.RELEASE_MASK)
+        self.assertEqual(self.screen, "ሰ፳፻፳፮")
+        self.assertEqual(self.passed, [IBus.KEY_Control_L])  # only the release; the digits never reach the app
+
+    def test_keypad_digits_and_other_ctrl_keys(self):
+        ctrl = IBus.ModifierType.CONTROL_MASK
+        self.press(IBus.KEY_KP_7, ctrl)
+        self.assertEqual(self.preedit, "፯")
+        self.press(IBus.KEY_c, ctrl)  # Ctrl+C still reaches the app
+        self.assertEqual(self.screen, "፯")
+        self.assertEqual(self.passed, [IBus.KEY_c])
+        self.press(IBus.KEY_1, ctrl | IBus.ModifierType.SHIFT_MASK)  # Ctrl+Shift+1 is left alone
+        self.assertEqual(self.passed, [IBus.KEY_c, IBus.KEY_1])
+
     def test_key_release_ignored(self):
         self.press(IBus.KEY_s, IBus.ModifierType.RELEASE_MASK)
         self.assertEqual(self.preedit, "")

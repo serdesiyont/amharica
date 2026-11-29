@@ -1,6 +1,6 @@
 import unittest
 
-from mapping import ROWS, TABLE, Composer, sequences, type_text
+from mapping import ROWS, TABLE, Composer, ethiopic_number, sequences, type_text
 
 
 class TableTest(unittest.TestCase):
@@ -19,7 +19,12 @@ class TableTest(unittest.TestCase):
         self.assertEqual(TABLE["xa"], "ኣ")
         self.assertEqual(TABLE["Ye"], "የ")
         self.assertEqual(TABLE["Y"], "ይ")
-        self.assertNotIn("y", TABLE)  # y only picks the 5th order
+
+    def test_bare_vowels_are_the_x_row(self):
+        for v in ("e", "u", "i", "a", "y", "o", "ua"):
+            self.assertEqual(TABLE[v], TABLE["x" + v], v)
+        self.assertEqual(TABLE["y"], "ኤ")
+        self.assertEqual(TABLE["ua"], "ኧ")
 
     def test_rare_letters(self):
         for keys, letter in {"sse": "ሠ", "hhe": "ኀ", "xxe": "ዐ", "zze": "ዠ",
@@ -39,6 +44,26 @@ class TableTest(unittest.TestCase):
             self.assertTrue(0x1200 <= ord(letter) <= 0x137F, keys)
 
 
+class NumberTest(unittest.TestCase):
+    def test_numbers(self):
+        for n, want in {1: "፩", 9: "፱", 10: "፲", 11: "፲፩", 25: "፳፭", 99: "፺፱", 100: "፻",
+                        101: "፻፩", 200: "፪፻", 1000: "፲፻", 1100: "፲፩፻", 2026: "፳፻፳፮",
+                        10000: "፼", 10100: "፼፻", 12345: "፼፳፫፻፵፭", 100000: "፲፼",
+                        1000000: "፻፼", 1010000: "፻፩፼", 100000000: "፼፼", 0: "0"}.items():
+            self.assertEqual(ethiopic_number(n), want, n)
+
+    def test_composer_digits(self):
+        c = Composer()
+        c.feed("s")
+        self.assertEqual(c.feed_digit("2"), "ስ")  # a numeral finishes the pending letter
+        self.assertEqual(c.feed_digit("5"), "")
+        self.assertEqual(c.preedit, "፳፭")
+        self.assertTrue(c.backspace())
+        self.assertEqual(c.preedit, "፪")
+        self.assertEqual(c.feed("s"), ("፪", True))  # a letter finishes the numeral
+        self.assertEqual(c.flush(), "ስ")
+
+
 class TypingTest(unittest.TestCase):
     def test_every_sequence_types_its_letter(self):
         for keys, letter in TABLE.items():
@@ -56,11 +81,14 @@ class TypingTest(unittest.TestCase):
         self.assertEqual(type_text("s's"), "ስስ")
         self.assertEqual(type_text("sss"), "ሥስ")
         self.assertEqual(type_text("''"), "'")
-        self.assertEqual(type_text("n'e"), "ንe")
+        self.assertEqual(type_text("n'e"), "ንአ")
 
-    def test_ua_without_wa_form_passes_a_through(self):
-        self.assertEqual(type_text("hua"), "ሁa")
+    def test_vowel_after_vowel_starts_x_row(self):
+        self.assertEqual(type_text("hua"), "ሁኣ")  # ሁ has no wa form
         self.assertEqual(type_text("suxa"), "ሱኣ")
+        self.assertEqual(type_text("sea"), "ሰኣ")
+        self.assertEqual(type_text("itYoPYa"), "ኢትዮጵያ")  # bare i, no x needed
+        self.assertEqual(type_text("ua"), "ኧ")
 
     def test_punctuation(self):
         self.assertEqual(type_text("selam::"), "ሰላም።")
@@ -71,7 +99,6 @@ class TypingTest(unittest.TestCase):
 
     def test_untouched_keys_pass_through(self):
         self.assertEqual(type_text("se 2025?"), "ሰ 2025?")
-        self.assertEqual(type_text("y"), "y")
 
     def test_preedit_and_backspace(self):
         c = Composer()
