@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component>
+  <name>org.freedesktop.IBus.AmharicX</name>
+  <description>Amharic (x) input method</description>
+  <exec>/usr/bin/python3 @DATADIR@/amharic-x/engine.py</exec>
+  <version>0.1.0</version>
+  <textdomain>amharic-x</textdomain>
+  <engines>
+    <engine>
+      <name>amharic-x</name>
+      <language>am</language>
+      <layout>us</layout>
+      <longname>Amharic (x)</longname>
+      <description>Amharic transliteration: x for the አ row, y for the 5th order</description>
+      <symbol>አ</symbol>
+      <rank>0</rank>
+    </engine>
+  </engines>
+</component>
