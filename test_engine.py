@@ -11,7 +11,7 @@ except (ImportError, ValueError):  # no IBus typelib on this machine
 @unittest.skipIf(engine is None, "IBus GObject bindings not installed")
 class EngineTest(unittest.TestCase):
     def setUp(self):
-        self.e = engine.AmharicXEngine()
+        self.e = engine.AmharicaEngine()
         self.screen = ""   # committed text
         self.preedit = ""  # underlined pending letter
         self.passed = []   # keys handed back to the app

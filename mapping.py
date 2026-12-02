@@ -1,4 +1,4 @@
-"""am-x layout: the letter table and the key-sequence composer. No IBus imports, so it tests anywhere."""
+"""Amharica layout: the letter table and the key-sequence composer. No IBus imports, so it tests anywhere."""
 import unicodedata
 
 # key sequence -> first-order letter of the row

@@ -1,1 +1,6 @@
 __pycache__/
+.claude/
+*.rpm
+*.deb
+*.pkg.tar.zst
+*.tar.gz

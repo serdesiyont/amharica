@@ -1,4 +1,4 @@
-"""IBus engine for the am-x Amharic layout. Started by ibus-daemon via amharic-x.xml."""
+"""IBus engine for the Amharica layout. Started by ibus-daemon via amharica.xml."""
 import gi
 
 gi.require_version("IBus", "1.0")
@@ -6,7 +6,7 @@ from gi.repository import GLib, GObject, IBus  # noqa: E402
 
 from mapping import Composer  # noqa: E402
 
-BUS_NAME = "org.freedesktop.IBus.AmharicX"
+BUS_NAME = "org.freedesktop.IBus.Amharica"
 SHORTCUT_MODS = (IBus.ModifierType.CONTROL_MASK | IBus.ModifierType.MOD1_MASK
                  | IBus.ModifierType.SUPER_MASK)
 MODS = SHORTCUT_MODS | IBus.ModifierType.SHIFT_MASK
@@ -15,8 +15,8 @@ CTRL_KEYS = (IBus.KEY_Control_L, IBus.KEY_Control_R)
 DIGITS = {getattr(IBus, f"KEY_{p}{d}"): str(d) for p in ("", "KP_") for d in range(10)}
 
 
-class AmharicXEngine(IBus.Engine):
-    __gtype_name__ = "AmharicXEngine"
+class AmharicaEngine(IBus.Engine):
+    __gtype_name__ = "AmharicaEngine"
 
     @property
     def composer(self):
@@ -85,10 +85,10 @@ def main():
     IBus.init()
     bus = IBus.Bus()
     if not bus.is_connected():
-        raise SystemExit("amharic-x: cannot connect to ibus-daemon")
+        raise SystemExit("amharica: cannot connect to ibus-daemon")
     bus.connect("disconnected", lambda *_: loop.quit())
     factory = IBus.Factory.new(bus.get_connection())
-    factory.add_engine("amharic-x", GObject.type_from_name("AmharicXEngine"))
+    factory.add_engine("amharica", GObject.type_from_name("AmharicaEngine"))
     bus.request_name(BUS_NAME, 0)
     loop = GLib.MainLoop()
     loop.run()
