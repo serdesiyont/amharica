@@ -1,0 +1,22 @@
+# Maintainer: serdesiyont <serdesiyont@users.noreply.github.com>
+pkgname=amharica
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Amharic input method for IBus"
+arch=('any')
+url="https://github.com/serdesiyont/amharica"
+license=('MIT')
+depends=('ibus' 'python' 'python-gobject')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "$pkgname-$pkgver"
+  make test
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make install DESTDIR="$pkgdir" PREFIX=/usr VERSION="$pkgver"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
