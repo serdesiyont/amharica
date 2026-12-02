@@ -1,0 +1,83 @@
+# Push a tag like v0.2.0 to build the rpm, deb and Arch packages and publish them as a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  rpm:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: dnf install -y rpm-build make python3 python3-gobject-base ibus-libs
+      - name: Build rpm and srpm (runs the tests in %check)
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          mkdir -p ~/rpmbuild/SOURCES
+          tar --transform "s,^,amharica-$V/," -czf ~/rpmbuild/SOURCES/amharica-$V.tar.gz *
+          rpmbuild -ba --define "ver $V" packaging/amharica.spec
+          cp ~/rpmbuild/RPMS/noarch/*.rpm ~/rpmbuild/SRPMS/*.rpm .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm
+          path: "*.rpm"
+
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install IBus Python bindings
+        run: sudo apt-get update && sudo apt-get install -y python3-gi gir1.2-ibus-1.0
+      - name: Test
+        run: make test
+      - name: Build deb
+        run: packaging/build-deb.sh "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: "*.deb"
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm ibus python python-gobject pacman-contrib
+      - name: Build Arch package (runs the tests in check())
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          useradd -m builder
+          mkdir /tmp/pkg
+          sed "s/^pkgver=.*/pkgver=$V/" packaging/PKGBUILD > /tmp/pkg/PKGBUILD
+          chown -R builder /tmp/pkg
+          # fills sha256sums from the tag's GitHub tarball, so the PKGBUILD is ready for the AUR
+          su builder -c 'cd /tmp/pkg && updpkgsums && makepkg --noconfirm'
+          cp /tmp/pkg/PKGBUILD /tmp/pkg/*.pkg.tar.zst .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: |
+            PKGBUILD
+            *.pkg.tar.zst
+
+  release:
+    needs: [rpm, deb, arch]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --title "Amharica $GITHUB_REF_NAME" --generate-notes
